@@ -393,6 +393,28 @@ def retire(entry_id) -> bool:
         return False
 
 
+def taught_competitors() -> list:
+    """The rivals somebody has taught, by name, with how many live claims each.
+
+    This is what the competitor pickers offer, so a name only appears once there
+    is something on file about it. Our own company is left out: it is not a
+    rival. Spellings that differ only in case are one rival, shown the way most
+    of its claims spell it.
+    """
+    spellings, counts = {}, {}
+    for row in listing():
+        name = (row.get('competitor') or '').strip()
+        if not name or is_ia(name):
+            continue
+        key = name.lower()
+        counts[key] = counts.get(key, 0) + 1
+        spellings.setdefault(key, {})
+        spellings[key][name] = spellings[key].get(name, 0) + 1
+    return sorted(({'name': max(spellings[key], key=spellings[key].get),
+                    'claims': counts[key]} for key in counts),
+                  key=lambda entry: entry['name'].lower())
+
+
 def stats() -> dict:
     from . import store
     rows = listing()

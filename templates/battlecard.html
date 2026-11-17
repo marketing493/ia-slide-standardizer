@@ -437,8 +437,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
     ]);
     presets = p; depths = s.depths || [];
 
+    // Only the rivals somebody has taught. A new name can still be typed.
     $('competitorList').innerHTML = presets.competitors
-        .map(c => `<option value="${esc(c.name)}">${esc(c.category)}</option>`).join('');
+        .map(c => `<option value="${esc(c.name)}">${esc(c.claims + ' claim' + (c.claims === 1 ? '' : 's') + ' taught')}</option>`).join('');
     $('product').innerHTML = presets.products.map(x =>
         `<option value="${esc(x.name)}"${x.name === 'AttributeSmart' ? ' selected' : ''}>${esc(x.name)} · ${esc(x.solution_label)}</option>`).join('');
     $('depths').innerHTML = depths.map(d => d.key === 'matrix' ? `

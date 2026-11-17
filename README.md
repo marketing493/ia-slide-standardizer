@@ -197,7 +197,7 @@ curl -N -X POST localhost:5000/api/battlecard/generate \
   -H 'Content-Type: application/json' \
   -d '{"competitor":"o9 Solutions","ia_product":"AttributeSmart","depth":"summary"}'
 
-# Presets: products, solutions, competitor list, section list
+# Presets: products, solutions, taught competitors, section list
 curl localhost:5000/api/battlecard/presets
 
 # A prefilled card to edit
@@ -274,6 +274,15 @@ Claims read from a document default to the `documented` tier, and `intel`
 refuses to record a file citation as `verified`: that tier means a link a buyer
 could open. Where the document is itself reporting a rumour, "we believe they
 will launch X", the claim comes back as `hearsay`.
+
+### The competitor pickers
+
+The competitor box on Build, Teach and the Existing Intelligence Database suggests
+only the rivals somebody has taught: those with at least one live claim, in the
+database or in `content/intel`. Each appears once however its claims spell it, and
+the Build page shows how many claims each has. Impact Analytics is offered on Teach
+and the database for our own material, never as a rival. A rival not yet taught can
+still be typed in, and it joins the list once its first claim is saved.
 
 ### Crawling links
 

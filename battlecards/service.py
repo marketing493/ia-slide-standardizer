@@ -10,11 +10,30 @@ import uuid
 from .brand import PRODUCT_SOLUTIONS, SOLUTION_LABELS
 from .builder import build_presentation
 from .compat import audit
-from .library import COMPETITOR_PRESETS, PRODUCT_CATALOG, scaffold
+from .library import PRODUCT_CATALOG, preset_for, scaffold
 from .schema import (DEPTHS, SECTION_LABELS, SECTION_ORDER, apply_depth,
                      normalize, validate)
 
 _SAFE_NAME = re.compile(r'[^A-Za-z0-9]+')
+
+
+def taught_competitors() -> list:
+    """The rivals with claims on file, for the competitor pickers.
+
+    Only rivals somebody has taught are offered. The built in preset list still
+    lends a known rival its category line, and nothing else.
+    """
+    from . import intel
+    taught = []
+    for entry in intel.taught_competitors():
+        preset = preset_for(entry['name']) or {}
+        taught.append(dict(entry, category=preset.get('category', ''),
+                           solution=preset.get('solution', '')))
+    return taught
+
+
+def product_names() -> list:
+    return [entry['name'] for entry in PRODUCT_CATALOG]
 
 
 def presets() -> dict:
@@ -23,7 +42,7 @@ def presets() -> dict:
         'solutions': [{'key': key, 'label': label} for key, label in SOLUTION_LABELS.items()],
         'products': [dict(entry, solution_label=SOLUTION_LABELS[entry['solution']])
                      for entry in PRODUCT_CATALOG],
-        'competitors': COMPETITOR_PRESETS,
+        'competitors': taught_competitors(),
         'sections': [{'key': key, 'label': SECTION_LABELS[key]} for key in SECTION_ORDER],
         'product_solutions': PRODUCT_SOLUTIONS,
     }

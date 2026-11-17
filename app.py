@@ -1050,7 +1050,7 @@ def library_list():
         'cards': battlecard_store.listing(
             query=request.args.get('q', '').strip(),
             product=request.args.get('product', '').strip()),
-        'products': [entry['name'] for entry in battlecard_service.presets()['products']],
+        'products': battlecard_service.product_names(),
     })
 
 
@@ -1102,9 +1102,8 @@ def intel_page():
                            max_links=battlecard_crawl.MAX_LINKS,
                            library_enabled=battlecard_store.enabled(),
                            competitors=[entry['name'] for entry
-                                        in battlecard_service.presets()['competitors']],
-                           products=[entry['name'] for entry
-                                     in battlecard_service.presets()['products']],
+                                        in battlecard_service.taught_competitors()],
+                           products=battlecard_service.product_names(),
                            kinds=battlecard_intel.KINDS,
                            kind_labels=battlecard_intel.KIND_LABELS,
                            tier_order=battlecard_intel.TIER_ORDER,

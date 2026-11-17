@@ -3196,3 +3196,35 @@ def test_the_teach_page_offers_crawl_links(client):
     page = client.get('/intel').data.decode()
     assert 'Crawl links' in page and 'id="links"' in page and 'Crawl and read' in page \
         or 'Claude not connected' in page
+
+
+# ── Competitor pickers offer only taught rivals ─────────────────────────────────
+
+def _taught(monkeypatch, names):
+    from battlecards import intel
+    monkeypatch.setattr(intel, 'listing', lambda *a, **k: [
+        {'competitor': name} for name in names])
+
+
+def test_only_taught_rivals_are_offered_once_each(monkeypatch):
+    from battlecards import intel
+    _taught(monkeypatch, ['o9 Solutions', 'o9 solutions', 'o9 Solutions', 'ToolsGroup',
+                          'Impact Analytics', ''])
+    assert intel.taught_competitors() == [
+        {'name': 'o9 Solutions', 'claims': 3}, {'name': 'ToolsGroup', 'claims': 1}]
+
+
+def test_the_build_picker_lists_taught_rivals_not_the_preset_list(client, monkeypatch):
+    _taught(monkeypatch, ['ToolsGroup', 'Acme Planning'])
+    competitors = client.get('/api/battlecard/presets').get_json()['competitors']
+    assert [c['name'] for c in competitors] == ['Acme Planning', 'ToolsGroup']
+    assert competitors[1]['category'] and competitors[0]['category'] == ''
+
+
+def test_the_teach_and_database_pickers_list_taught_rivals_only(client, monkeypatch):
+    _taught(monkeypatch, ['ToolsGroup'])
+    for path in ('/intel', '/database'):
+        page = client.get(path).data.decode()
+        options = page[page.index('<datalist id="rivals">'):page.index('</datalist>')]
+        assert 'ToolsGroup' in options and 'Impact Analytics' in options, path
+        assert 'Blue Yonder' not in options and 'Kinaxis' not in options, path
