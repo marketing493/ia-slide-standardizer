@@ -25,6 +25,7 @@ import { registerAuth, sessionEmail, isAdminEmail } from "./auth";
 import { accountsForUser, topAccountsForUser, accountByDomain, sheetsConfigured, readAccounts, domainKey, crmContext, type SheetAccount } from "./sheets";
 import { personDigest, execRollup } from "../src/routes/api/public/providers/digest-provider";
 import { competitorFootprint } from "../src/routes/api/public/providers/competitor-provider";
+import { intentBatch, type IntentAccountInput } from "../src/routes/api/public/providers/intent-provider";
 import { sendEmail, mailerConfigured } from "./mailer";
 import { dedup as digestDedup, recordSend as digestRecordSend, lastSendMany, history as digestHistory, type DigestItem as LogItem, type SendChannel } from "./digest-log";
 
@@ -313,6 +314,31 @@ app.post("/api/public/admin/send-email", async (c) => {
   const html = String(body.html ?? "");
   if (!to || !html) return c.json({ ok: false, error: "to and html are required" });
   return c.json(await sendEmail(to, subject, html));
+});
+
+// Intent Ranking: score one batch of accounts for buying intent. The client sends
+// a small batch (<=15) at a time and loops through the whole list for progress.
+// Firmographics from the Salesforce sheet are folded in server-side when a domain
+// matches, so the sheet never has to reach the browser.
+app.post("/api/public/intent-rank", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { accounts?: Array<{ name?: string; domain?: string }> };
+  const input = (body.accounts ?? []).slice(0, 15).map((a) => ({ name: String(a.name ?? ""), domain: String(a.domain ?? "") }));
+  if (!input.length) return c.json({ ok: true, results: [] });
+
+  // Enrich with sheet firmographics (best-effort; ignore if the sheet isn't connected).
+  const enriched: IntentAccountInput[] = [];
+  for (const a of input) {
+    let extra: Partial<IntentAccountInput> = {};
+    if (a.domain && sheetsConfigured()) {
+      try {
+        const sa = await accountByDomain(a.domain);
+        if (sa) extra = { name: a.name || sa.name, revenue: sa.revenue, type: sa.type, tier1: sa.tier1, inSheet: true };
+      } catch { /* sheet optional */ }
+    }
+    enriched.push({ name: a.name, domain: a.domain, ...extra });
+  }
+  const r = await intentBatch(enriched);
+  return c.json(r);
 });
 
 app.get("/api/health", (c) => c.json({ ok: true }));

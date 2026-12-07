@@ -73,6 +73,23 @@ export function GuideView({ isAdmin, onGo }: { isAdmin?: boolean; onGo: (t: TabK
 
       <Section
         n={4}
+        title="Intent Ranking"
+        tagline="Rank a big list by buying intent and pick the top accounts"
+        onGo={() => onGo("intent")}
+        goLabel="Open Intent Ranking"
+        steps={[
+          "Upload one or two lists (CSV or Excel) — each needs a website/domain column; a company-name column is optional. The lists are merged and de-duplicated by domain.",
+          "Review the unique count and the one-time credit estimate, then click Rank. A live progress bar fills as accounts are scored; results rank in real time.",
+          "The top 200 show by default (toggle Show all). Click any row for the signal breakdown and cited evidence; Download CSV exports the ranking.",
+        ]}
+        tips={[
+          "Scores (0–100) combine hiring, tech/initiative, growth, pain and leadership signals from each company's public footprint over the last 180 days, plus firmographic fit.",
+          "Accounts already in your Salesforce book are enriched and badged CRM. Small/private companies may score low simply because little is public.",
+        ]}
+      />
+
+      <Section
+        n={5}
         title="Ask IAsense"
         tagline="Ask anything about an account"
         onGo={() => onGo("ask")}
@@ -87,7 +104,7 @@ export function GuideView({ isAdmin, onGo }: { isAdmin?: boolean; onGo: (t: TabK
 
       {isAdmin && (
         <Section
-          n={5}
+          n={6}
           title="Admin"
           tagline="Team intelligence (admins only)"
           onGo={() => onGo("admin")}
