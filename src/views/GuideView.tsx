@@ -79,11 +79,12 @@ export function GuideView({ isAdmin, onGo }: { isAdmin?: boolean; onGo: (t: TabK
         goLabel="Open Intent Ranking"
         steps={[
           "Upload one or two lists (CSV or Excel) — each needs a website/domain column; a company-name column is optional. The lists are merged and de-duplicated by domain.",
-          "Review the unique count and the one-time credit estimate, then click Rank. A live progress bar fills as accounts are scored; results rank in real time.",
-          "The top 200 show by default (toggle Show all). Click any row for the signal breakdown and cited evidence; Download CSV exports the ranking.",
+          "Review the unique count and the one-time credit estimate, choose how many top accounts to deep-scan, then click Rank.",
+          "Phase 1 fast-scores every account; Phase 2 runs the full Scan on the top accounts, badges them Verified and re-ranks them. The top 200 show by default (toggle Show all).",
+          "Click any row for the breakdown — Verified rows show the full key/supporting signal detail; Download CSV exports the ranking.",
         ]}
         tips={[
-          "Scores (0–100) combine hiring, tech/initiative, growth, pain and leadership signals from each company's public footprint over the last 180 days, plus firmographic fit.",
+          "Hybrid engine: the fast pass ranks the whole list cheaply, then the same deep Scan from the Scan/Bulk tabs (SEC, tech, news, hiring, Reddit — weighted for IA fit) verifies the strongest accounts and caches them 30 days.",
           "Accounts already in your Salesforce book are enriched and badged CRM. Small/private companies may score low simply because little is public.",
         ]}
       />
