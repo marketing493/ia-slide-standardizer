@@ -5,6 +5,8 @@
  * render into a weekly digest. Never throws.
  */
 
+import { anthropicError } from "./anthropic-error";
+
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
@@ -101,7 +103,7 @@ export async function execRollup(accounts: AcctInput[]): Promise<{ ok: boolean; 
         }),
       });
     } finally { clearTimeout(timer); }
-    if (!res.ok) return { ok: false, overview: "", highlights: [], error: `Anthropic HTTP ${res.status}` };
+    if (!res.ok) { const body = await res.text().catch(() => ""); return { ok: false, overview: "", highlights: [], error: anthropicError(res.status, body) }; }
     const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
     const text = (data.content ?? []).filter((b) => b.type === "text" && typeof b.text === "string").map((b) => b.text as string).join("\n");
     let obj: Record<string, unknown>;
@@ -182,7 +184,7 @@ export async function personDigest(personName: string, accounts: AcctInput[]): P
     } finally {
       clearTimeout(timer);
     }
-    if (!res.ok) return { ok: false, items: [], error: `Anthropic HTTP ${res.status}` };
+    if (!res.ok) { const body = await res.text().catch(() => ""); return { ok: false, items: [], error: anthropicError(res.status, body) }; }
     const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
     const text = (data.content ?? []).filter((b) => b.type === "text" && typeof b.text === "string").map((b) => b.text as string).join("\n");
     let raw: unknown;

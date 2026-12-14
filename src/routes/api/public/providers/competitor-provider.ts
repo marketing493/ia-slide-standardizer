@@ -7,6 +7,8 @@
  * Never throws.
  */
 
+import { anthropicError } from "./anthropic-error";
+
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
@@ -103,7 +105,7 @@ export async function competitorFootprint(input: Input): Promise<{ ok: boolean; 
         }),
       });
     } finally { clearTimeout(timer); }
-    if (!res.ok) return { ok: false, findings: [], error: `Anthropic HTTP ${res.status}` };
+    if (!res.ok) { const body = await res.text().catch(() => ""); return { ok: false, findings: [], error: anthropicError(res.status, body) }; }
 
     const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
     const text = (data.content ?? []).filter((b) => b.type === "text" && typeof b.text === "string").map((b) => b.text as string).join("\n");

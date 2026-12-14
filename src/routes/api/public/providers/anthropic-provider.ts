@@ -31,6 +31,8 @@ interface ScanInput {
 // The signals the AI fallback covers: every search-derived signal + hiring.
 const NEWS_SIGNALS: CatalogId[] = [...SEARCH_SIGNAL_IDS, "hiring_activity"];
 
+import { anthropicError } from "./anthropic-error";
+
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
@@ -192,7 +194,7 @@ export async function scanNewsAnthropic(input: ScanInput): Promise<FunctionResul
 
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      return { ok: false, signals: [], error: `Anthropic HTTP ${res.status}: ${body.slice(0, 200)}` };
+      return { ok: false, signals: [], error: anthropicError(res.status, body) };
     }
 
     const data = (await res.json()) as {

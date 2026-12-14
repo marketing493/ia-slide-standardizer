@@ -9,6 +9,8 @@
  * explainable. Time-sensitive signals are limited to the LAST 180 DAYS. Never throws.
  */
 
+import { anthropicError } from "./anthropic-error";
+
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
@@ -140,7 +142,7 @@ export async function intentBatch(accounts: IntentAccountInput[]): Promise<{ ok:
         }),
       });
     } finally { clearTimeout(timer); }
-    if (!res.ok) return { ok: false, results: [], error: `Anthropic HTTP ${res.status}` };
+    if (!res.ok) { const body = await res.text().catch(() => ""); return { ok: false, results: [], error: anthropicError(res.status, body) }; }
 
     const data = (await res.json()) as { content?: Array<{ type: string; text?: string }> };
     const text = (data.content ?? []).filter((b) => b.type === "text" && typeof b.text === "string").map((b) => b.text as string).join("\n");
