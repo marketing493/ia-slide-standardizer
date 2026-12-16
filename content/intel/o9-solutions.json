@@ -329,6 +329,72 @@
       "competitor": "o9 Solutions",
       "author": "Competitive Marketing",
       "as_of": "2026-09-21"
+    },
+    {
+      "competitor": "o9 Solutions",
+      "ia_product": "",
+      "author": "Competitive Marketing",
+      "as_of": "2026-12-16",
+      "confidence": "verified",
+      "kind": "news",
+      "claim": "o9 hired Brett Theisen as Chief Revenue Officer in July 2025 to lead its global sales teams.",
+      "detail": "Announced 16 July 2025. The release frames the hire around revenue growth and market expansion.",
+      "source": "https://o9solutions.com/news/o9-appoints-brett-theisen-as-chief-revenue-officer-to-accelerate-revenue-growth-and-market-expansion"
+    },
+    {
+      "competitor": "o9 Solutions",
+      "ia_product": "",
+      "author": "Competitive Marketing",
+      "as_of": "2026-12-16",
+      "confidence": "verified",
+      "kind": "news",
+      "claim": "o9 named Gabe Cortes Chief Financial Officer in April 2026, previously CFO at Lattice and Included Health.",
+      "detail": "Announced 7 April 2026. He also held senior finance roles at Workday, Juniper and Cisco. His remit is profitable growth with efficiency and at scale.",
+      "source": "https://www.businesswire.com/news/home/20260407545098/en/"
+    },
+    {
+      "competitor": "o9 Solutions",
+      "ia_product": "",
+      "author": "Competitive Marketing",
+      "as_of": "2026-12-16",
+      "confidence": "verified",
+      "kind": "news",
+      "claim": "o9 hired Adriel Sanchez as its first ever Chief Marketing Officer in June 2026, previously CMO at WalkMe.",
+      "detail": "Announced 15 June 2026. He leads global marketing: go to market strategy, brand, communications, product marketing and demand generation.",
+      "source": "https://www.businesswire.com/news/home/20260615814193/en/"
+    },
+    {
+      "competitor": "o9 Solutions",
+      "ia_product": "",
+      "author": "Competitive Marketing",
+      "as_of": "2026-12-16",
+      "confidence": "verified",
+      "kind": "news",
+      "claim": "o9 promoted Dr. Ashwin Rao to Chief Technology Officer in July 2026; he previously held executive roles at Target, QXO, Goldman Sachs and Morgan Stanley.",
+      "detail": "He joined o9 in late 2025 as EVP Next Gen AI and Technology. o9 credits his neuro-symbolic AI work, which pairs neural models with its Enterprise Knowledge Graph, as the technology behind its APEX model.",
+      "source": "https://secure.businesswire.com/news/home/20260702591922/en/o9-Solutions-Promotes-Dr.-Ashwin-Rao-to-Chief-Technology-Officer"
+    },
+    {
+      "competitor": "o9 Solutions",
+      "ia_product": "",
+      "author": "Competitive Marketing",
+      "as_of": "2026-12-16",
+      "confidence": "verified",
+      "kind": "news",
+      "claim": "o9 promoted Krishnakumar Kulankara, a ten year o9 veteran, to Chief Operating Officer in July 2026 to drive adoption of its APEX model.",
+      "detail": "Announced 13 July 2026. APEX stands for Agile, Adaptive, Autonomous Planning and Execution. o9 says it will drive APEX adoption both inside o9 and for its clients.",
+      "source": "https://secure.businesswire.com/news/home/20260713829347/en/o9-Solutions-Appoints-Krishnakumar-Kulankara-to-Chief-Operating-Officer"
+    },
+    {
+      "competitor": "o9 Solutions",
+      "ia_product": "",
+      "author": "Competitive Marketing",
+      "as_of": "2026-12-16",
+      "confidence": "verified",
+      "kind": "landmine",
+      "claim": "Ask what APEX asks the client to change: o9 says organisation structures, processes, people skills and data must be reimagined for it.",
+      "detail": "o9 describes APEX as an operating model, not a module. A buyer who wants a planning upgrade in months should hear that from o9 in their own words.",
+      "source": "https://secure.businesswire.com/news/home/20260713829347/en/o9-Solutions-Appoints-Krishnakumar-Kulankara-to-Chief-Operating-Officer"
     }
   ]
 }
