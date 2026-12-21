@@ -21,6 +21,8 @@ services:
         sync: false
       - key: APOLLO_API_KEY      # enables Account info + Contacts
         sync: false
+      - key: HUNTER_API_KEY      # optional: Prospect "Find emails" uses Hunter.io to find + verify addresses; without it emails are pattern-inferred and marked "unverified"
+        sync: false
       - key: SERPAPI_KEY         # optional now: only used as fallback (or when NEWS_SOURCE=serp)
         sync: false
       # News backend: "auto" (default) prefers Claude web search when ANTHROPIC_API_KEY

@@ -27,6 +27,7 @@ import { personDigest, execRollup } from "../src/routes/api/public/providers/dig
 import { competitorFootprint } from "../src/routes/api/public/providers/competitor-provider";
 import { intentBatch, type IntentAccountInput } from "../src/routes/api/public/providers/intent-provider";
 import { deepDive, secondCheck, scoreAndOutcome, IA_PROFILE, type ProspectProfile } from "../src/routes/api/public/providers/prospect-provider";
+import { findAndVerifyEmails, type EmailResult } from "../src/routes/api/public/providers/email-provider";
 import { sendEmail, mailerConfigured } from "./mailer";
 import { dedup as digestDedup, recordSend as digestRecordSend, lastSendMany, history as digestHistory, type DigestItem as LogItem, type SendChannel } from "./digest-log";
 
@@ -346,7 +347,7 @@ app.post("/api/public/intent-rank", async (c) => {
 // it, pull decision-makers (Apollo) + sheet firmographics, score and classify.
 // The client loops the list through this with low concurrency.
 app.post("/api/public/prospect", async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { company?: string; domain?: string; check?: boolean; profile?: ProspectProfile };
+  const body = (await c.req.json().catch(() => ({}))) as { company?: string; domain?: string; check?: boolean; emails?: boolean; profile?: ProspectProfile };
   const company = String(body.company ?? "").trim();
   const domain = String(body.domain ?? "").trim();
   if (!domain && !company) return c.json({ ok: false, error: "company or domain required" });
@@ -374,8 +375,17 @@ app.post("/api/public/prospect", async (c) => {
   }
 
   const scored = scoreAndOutcome(dive);
-  const people = (apollo.contacts || []).slice(0, 6).map((p) => ({ name: `${p.firstName} ${p.lastName}`.trim(), title: p.title, tier: p.tier }));
-  return c.json({ ok: true, company, domain, dive, scored, check, people, inSheet: !!sa });
+  const contacts = (apollo.contacts || []).slice(0, 6);
+  const people = contacts.map((p) => ({ name: `${p.firstName} ${p.lastName}`.trim(), title: p.title, tier: p.tier }));
+
+  // Phase 2: likely emails for the decision-makers (only when asked, and when it's
+  // worth it — Contact now / Prepare). Never for Not now. Graceful without keys.
+  let emails: EmailResult[] = [];
+  if (body.emails === true && scored.outcome !== "Not now" && contacts.length) {
+    const er = await findAndVerifyEmails(company, domain, contacts.map((p) => ({ firstName: p.firstName, lastName: p.lastName, title: p.title, tier: p.tier })));
+    if (er.ok) emails = er.results;
+  }
+  return c.json({ ok: true, company, domain, dive, scored, check, people, emails, inSheet: !!sa });
 });
 
 app.get("/api/health", (c) => c.json({ ok: true }));

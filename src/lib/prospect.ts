@@ -22,20 +22,24 @@ export interface DeepDive {
 export interface Scored { score: number; outcome: Outcome; openness: number; signalScore: number; negatives: number; reason: string }
 export interface Person { name: string; title: string; tier: number }
 export interface Check { verdict: string; corrections: string[] }
+export interface EmailResult {
+  name: string; title: string; email: string; alternative: string; pattern: string;
+  staffDomain: string; confidence: "High" | "Medium" | "Low"; verified: "deliverable" | "risky" | "undeliverable" | "unverified"; verdict: string; source: string;
+}
 export interface ProspectRecord {
   ok: boolean; company: string; domain: string; error?: string;
-  dive?: DeepDive; scored?: Scored; check?: Check | null; people?: Person[]; inSheet?: boolean;
+  dive?: DeepDive; scored?: Scored; check?: Check | null; people?: Person[]; emails?: EmailResult[]; inSheet?: boolean;
 }
 
 export interface ProspectProfile { product: string; capabilityAreas: string[]; competitors: string[] }
 
 const CONCURRENCY = 2; // deep dive + second check is ~2 web-search calls/company
 
-async function runOne(a: Account, check: boolean, profile?: ProspectProfile): Promise<ProspectRecord> {
+async function runOne(a: Account, check: boolean, emails: boolean, profile?: ProspectProfile): Promise<ProspectRecord> {
   try {
     const res = await fetch("/api/public/prospect", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ company: a.name, domain: a.domain, check, profile }),
+      body: JSON.stringify({ company: a.name, domain: a.domain, check, emails, profile }),
     });
     const d = (await res.json()) as ProspectRecord;
     return d.ok ? d : { ok: false, company: a.name, domain: a.domain, error: d.error || "failed" };
@@ -48,7 +52,7 @@ export interface ProspectHandle { cancel: () => void }
 
 export function runProspects(
   accounts: Account[],
-  opts: { check: boolean; profile?: ProspectProfile },
+  opts: { check: boolean; emails: boolean; profile?: ProspectProfile },
   handlers: { onRecord: (r: ProspectRecord) => void; onProgress: (done: number, total: number) => void; onDone: () => void },
 ): ProspectHandle {
   const queue = accounts.map((_, i) => i);
@@ -58,7 +62,7 @@ export function runProspects(
       if (cancelled) return;
       const i = queue.shift();
       if (i === undefined) return;
-      const rec = await runOne(accounts[i], opts.check, opts.profile);
+      const rec = await runOne(accounts[i], opts.check, opts.emails, opts.profile);
       if (cancelled) return;
       done += 1;
       handlers.onRecord(rec);
@@ -69,12 +73,12 @@ export function runProspects(
   return { cancel: () => { cancelled = true; } };
 }
 
-/** Rough one-time credit estimate (deep dive + optional second check per company). */
-export function estimateProspectCost(n: number, check: boolean): string {
+/** Rough one-time credit estimate (deep dive + optional second check + optional emails). */
+export function estimateProspectCost(n: number, check: boolean, emails = false): string {
   if (n <= 0) return "$0";
-  const searches = n * (check ? 16 : 11);           // ~12 dive + ~4-8 check
+  const searches = n * ((check ? 16 : 11) + (emails ? 10 : 0));  // dive + check + email find/check
   const searchCost = searches * 0.01;
-  const tokenCost = n * (check ? 0.14 : 0.09);
+  const tokenCost = n * ((check ? 0.14 : 0.09) + (emails ? 0.05 : 0));
   const total = searchCost + tokenCost;
   return `$${Math.max(1, Math.round(total * 0.85))}–${Math.round(total * 1.25)}`;
 }
@@ -83,6 +87,10 @@ const openAreas = (d: DeepDive) => d.tools.filter((t) => t.status === "Open" || 
 const whyNow = (d: DeepDive) => d.signals.filter((s) => s.polarity === "positive").map((s) => `${s.detail}${s.month ? ` (${s.month})` : ""}`).join(" | ");
 const couldStop = (d: DeepDive) => d.signals.filter((s) => s.polarity === "negative").map((s) => s.detail).join(" | ") || (d.competitor ? "Competitor footprint present" : "—");
 const who = (r: ProspectRecord) => (r.people || []).slice(0, 2).map((p) => `${p.name} (${p.title})`).join("; ");
+const bestEmail = (r: ProspectRecord): string => {
+  const e = (r.emails || [])[0];
+  return e ? `${e.email}${e.confidence ? ` (${e.confidence}${e.verified && e.verified !== "unverified" ? `, ${e.verified}` : ""})` : ""}` : "";
+};
 
 /** Build and download the multi-sheet .xlsx workbook. */
 export async function downloadWorkbook(records: ProspectRecord[], scope: { product: string }): Promise<void> {
@@ -111,6 +119,7 @@ export async function downloadWorkbook(records: ProspectRecord[], scope: { produ
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(contact.map((r, i) => ({
     "#": i + 1, Company: r.company, Website: r.domain, Score: r.scored!.score,
     "Open capability areas": openAreas(r.dive!), "Why now": whyNow(r.dive!), "Who to contact": who(r),
+    "Likely email": bestEmail(r),
     Hook: r.dive!.opening.hook, Offer: r.dive!.opening.offer, Ask: r.dive!.opening.ask,
     "What could stop it": couldStop(r.dive!), Owner: r.dive!.owner, Check: r.check?.verdict || "", Notes: r.dive!.summary,
   }))), "Contact now");
@@ -126,6 +135,13 @@ export async function downloadWorkbook(records: ProspectRecord[], scope: { produ
     Company: r.company, Website: r.domain, "Why not now": r.scored!.reason,
     "What would change": r.dive!.missing || "A dated reason to talk, or the owner/size to settle",
   }))), "Not now");
+
+  // Email patterns (one row per contact with an address) — Phase 2
+  const emailRows = ok.flatMap((r) => (r.emails || []).map((e) => ({
+    Company: r.company, Domain: e.staffDomain, Pattern: e.pattern, Name: e.name, Title: e.title,
+    "Likely email": e.email, Alternative: e.alternative, Level: e.confidence, Verified: e.verified, Check: e.verdict, Source: e.source,
+  })));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(emailRows.length ? emailRows : [{ Company: "", Domain: "", Pattern: "", Name: "", Title: "", "Likely email": "(enable Find emails to populate)", Alternative: "", Level: "", Verified: "", Check: "", Source: "" }]), "Email patterns");
 
   // Universe & score
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ok.sort((a, b) => b.scored!.score - a.scored!.score).map((r) => ({
@@ -156,7 +172,7 @@ export async function downloadWorkbook(records: ProspectRecord[], scope: { produ
     ["Score formula", "2×Openness + Signals(cap 6) + Size fit + Who decides − 3×Competitor − Negative signals"],
     ["Openness", "Open 3; Old tool 2.5; Unknown 2; Partly covered 1.5; Fully covered 0"],
     ["Timing", "Only real dated events in the last 180 days; never a results/investor date."],
-    ["Emails", "Not included in Phase 1 — add an email-finder + verifier before sending."],
+    ["Emails", "Likely work addresses by pattern, double-checked. Marked 'unverified' unless a verifier (Hunter) key is set — always run a verifier before sending."],
   ]), "Method");
 
   const out = XLSX.write(wb, { bookType: "xlsx", type: "array" }) as ArrayBuffer;

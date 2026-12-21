@@ -17,12 +17,14 @@ const DEFAULT_PROFILE: ProspectProfile = {
 
 const OUTCOMES: Outcome[] = ["Contact now", "Prepare", "Not now"];
 const OUT_COLOR: Record<Outcome, string> = { "Contact now": "#1e7e49", Prepare: "var(--ia-blue)", "Not now": "var(--ia-gray-3)" };
+const VERIF_COLOR = (v: string) => (v === "deliverable" ? "#1e7e49" : v === "undeliverable" ? "var(--ia-orange)" : v === "risky" ? "#b7791f" : "var(--ia-gray-3)");
 
 interface FileInfo { name: string; count: number }
 
 export function ProspectView() {
   const [product, setProduct] = useState(DEFAULT_PROFILE.product);
   const [check, setCheck] = useState(true);
+  const [emails, setEmails] = useState(false);
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [parsing, setParsing] = useState(false);
@@ -50,7 +52,7 @@ export function ProspectView() {
     if (!accounts.length || running) return;
     setRunning(true); setRecords([]); setExpanded(null); setProg({ done: 0, total: accounts.length });
     const profile: ProspectProfile = { ...DEFAULT_PROFILE, product: product.trim() || DEFAULT_PROFILE.product };
-    handle.current = runProspects(accounts, { check, profile }, {
+    handle.current = runProspects(accounts, { check, emails, profile }, {
       onRecord: (r) => setRecords((p) => [...p, r]),
       onProgress: (done, total) => setProg({ done, total }),
       onDone: () => setRunning(false),
@@ -83,9 +85,10 @@ export function ProspectView() {
         <div style={{ marginTop: 14, maxWidth: 720, padding: "10px 14px", borderRadius: 13, border: "1px solid var(--ia-gray-1)", background: "var(--ia-white)", fontSize: 13, color: "var(--ia-gray-3)", display: "flex", gap: 8 }}>
           <span aria-hidden>ℹ️</span>
           <span>
-            Every fact is dated, sourced and confidence-scored, then challenged by a second pass. <strong>Phase 1</strong>
-            covers scope → deep dive → second check → score → outcome → Excel. Email discovery + verification come next —
-            addresses are not included yet. This is web-search heavy, so it needs Anthropic credits available.
+            Every fact is dated, sourced and confidence-scored, then challenged by a second pass. Turn on <strong>Find
+            emails</strong> to add likely work addresses for the decision-makers (pattern-inferred and double-checked;
+            marked <em>unverified</em> unless a Hunter verifier key is set — always run a verifier before sending). This is
+            web-search heavy, so it needs Anthropic credits available.
           </span>
         </div>
       </div>
@@ -105,8 +108,11 @@ export function ProspectView() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--ia-gray-3)" }}>
             <input type="checkbox" checked={check} onChange={(e) => setCheck(e.target.checked)} disabled={running} /> Second-agent check (recommended)
           </label>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--ia-gray-3)" }}>
+            <input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} disabled={running} /> Find emails
+          </label>
           <div style={{ flex: 1 }} />
-          {accounts.length > 0 && !running && <button onClick={start} style={btnPrimary}>Run {accounts.length} (≈ {estimateProspectCost(accounts.length, check)})</button>}
+          {accounts.length > 0 && !running && <button onClick={start} style={btnPrimary}>Run {accounts.length} (≈ {estimateProspectCost(accounts.length, check, emails)})</button>}
           {running && <button onClick={cancel} style={btnGhost}>Cancel</button>}
         </div>
         {files.length > 0 && (
@@ -168,6 +174,19 @@ export function ProspectView() {
                         <div style={{ padding: "0 16px 16px 16px", display: "grid", gap: 10 }}>
                           {d.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{d.summary}</p>}
                           {(r.people || []).length > 0 && <div style={{ fontSize: 13 }}><strong>Who to contact:</strong> {(r.people || []).slice(0, 3).map((p) => `${p.name} (${p.title})`).join("; ")}</div>}
+                          {(r.emails || []).length > 0 && (
+                            <div style={{ fontSize: 13 }}>
+                              <strong>Likely emails:</strong>
+                              <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: 1.55 }}>
+                                {(r.emails || []).slice(0, 4).map((e, j) => (
+                                  <li key={j}>
+                                    <code>{e.email}</code> — {e.name}
+                                    <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 999, color: VERIF_COLOR(e.verified), background: "var(--ia-offwhite)" }}>{e.confidence}{e.verified !== "unverified" ? ` · ${e.verified}` : " · unverified"}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                           {d.opening.hook && (
                             <div style={{ background: "var(--ia-blue-soft)", borderRadius: 10, padding: "10px 12px", fontSize: 13, display: "grid", gap: 4 }}>
                               <div><strong>Hook:</strong> {d.opening.hook}</div>
