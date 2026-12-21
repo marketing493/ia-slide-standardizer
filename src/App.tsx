@@ -9,6 +9,7 @@ import { ScanView } from "./views/ScanView";
 import { AskView } from "./views/AskView";
 import { BulkView } from "./views/BulkView";
 import { IntentView } from "./views/IntentView";
+import { ProspectView } from "./views/ProspectView";
 import { AdminView } from "./views/AdminView";
 import { GuideView } from "./views/GuideView";
 
@@ -25,6 +26,7 @@ const TAB_TITLE: Record<TabKey, string> = {
   dashboard: "My Dashboard",
   bulk: "Bulk upload",
   intent: "Intent Ranking",
+  prospect: "Prospect",
   ask: "Ask IAsense",
   admin: "Admin",
   guide: "How to use",
@@ -67,6 +69,7 @@ export function App() {
       {tab === "ask" && <AskView />}
       {tab === "bulk" && <BulkView />}
       {tab === "intent" && <IntentView />}
+      {tab === "prospect" && <ProspectView />}
       {tab === "admin" && auth.isAdmin && <AdminView />}
       {tab === "guide" && <GuideView isAdmin={auth.isAdmin} onGo={setTab} />}
     </div>

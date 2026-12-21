@@ -91,6 +91,24 @@ export function GuideView({ isAdmin, onGo }: { isAdmin?: boolean; onGo: (t: TabK
 
       <Section
         n={5}
+        title="Prospect"
+        tagline="Who to write to this week — with a second-agent check"
+        onGo={() => onGo("prospect")}
+        goLabel="Open Prospect"
+        steps={[
+          "Confirm what you sell (prefilled for Impact Analytics), keep 'Second-agent check' on, and upload a list of companies (CSV or Excel).",
+          "Each company is deep-dived live — tools in use, dated buying signals, who decides — then independently re-checked by a second agent, scored, and sorted into Contact now / Prepare / Not now.",
+          "Open any row for the summary, decision-makers (from Apollo), draft hook/offer/ask, signals with sources, and what the checker changed.",
+          "Download Excel for the full workbook: Summary, Contact now, Prepare, Not now, Universe & score, Signals, Evidence, Method.",
+        ]}
+        tips={[
+          "Phase 1 covers scope → deep dive → second check → score → outcome → Excel. It's web-search heavy, so it needs Anthropic credits available.",
+          "Email addresses are not included yet — email discovery + verification are the next phase; add a verifier before sending.",
+        ]}
+      />
+
+      <Section
+        n={6}
         title="Ask IAsense"
         tagline="Ask anything about an account"
         onGo={() => onGo("ask")}
@@ -105,7 +123,7 @@ export function GuideView({ isAdmin, onGo }: { isAdmin?: boolean; onGo: (t: TabK
 
       {isAdmin && (
         <Section
-          n={6}
+          n={7}
           title="Admin"
           tagline="Team intelligence (admins only)"
           onGo={() => onGo("admin")}

@@ -26,6 +26,7 @@ import { accountsForUser, topAccountsForUser, accountByDomain, sheetsConfigured,
 import { personDigest, execRollup } from "../src/routes/api/public/providers/digest-provider";
 import { competitorFootprint } from "../src/routes/api/public/providers/competitor-provider";
 import { intentBatch, type IntentAccountInput } from "../src/routes/api/public/providers/intent-provider";
+import { deepDive, secondCheck, scoreAndOutcome, IA_PROFILE, type ProspectProfile } from "../src/routes/api/public/providers/prospect-provider";
 import { sendEmail, mailerConfigured } from "./mailer";
 import { dedup as digestDedup, recordSend as digestRecordSend, lastSendMany, history as digestHistory, type DigestItem as LogItem, type SendChannel } from "./digest-log";
 
@@ -339,6 +340,42 @@ app.post("/api/public/intent-rank", async (c) => {
   }
   const r = await intentBatch(enriched);
   return c.json(r);
+});
+
+// Prospect pipeline (Phase 1): deep-dive ONE company, independently second-check
+// it, pull decision-makers (Apollo) + sheet firmographics, score and classify.
+// The client loops the list through this with low concurrency.
+app.post("/api/public/prospect", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { company?: string; domain?: string; check?: boolean; profile?: ProspectProfile };
+  const company = String(body.company ?? "").trim();
+  const domain = String(body.domain ?? "").trim();
+  if (!domain && !company) return c.json({ ok: false, error: "company or domain required" });
+  const profile = body.profile && body.profile.product ? body.profile : IA_PROFILE;
+
+  // Decision-makers (Apollo) + firmographics (sheet) run alongside the deep dive.
+  const [dive, apollo, sa] = await Promise.all([
+    deepDive(company, domain, profile),
+    apolloContacts({ company, domain }).catch(() => ({ ok: false, contacts: [] as Array<{ firstName: string; lastName: string; title: string; tier: number; function: string }> })),
+    domain && sheetsConfigured() ? accountByDomain(domain).catch(() => null) : Promise.resolve(null),
+  ]);
+
+  if (!dive.ok) return c.json({ ok: false, company, domain, error: dive.error || "deep dive failed" });
+
+  // Existing-customer signal can also come from the CRM sheet.
+  if (sa) dive.existingCustomer = dive.existingCustomer || /customer|won|closed won/i.test(`${sa.status} ${sa.type}`);
+
+  let check = null;
+  if (body.check !== false) {
+    const sc = await secondCheck(dive, profile);
+    if (sc.ok) {
+      check = { verdict: sc.verdict, corrections: sc.corrections };
+      if (sc.revisedOpening && (sc.revisedOpening.hook || sc.revisedOpening.ask)) dive.opening = sc.revisedOpening;
+    }
+  }
+
+  const scored = scoreAndOutcome(dive);
+  const people = (apollo.contacts || []).slice(0, 6).map((p) => ({ name: `${p.firstName} ${p.lastName}`.trim(), title: p.title, tier: p.tier }));
+  return c.json({ ok: true, company, domain, dive, scored, check, people, inSheet: !!sa });
 });
 
 app.get("/api/health", (c) => c.json({ ok: true }));
