@@ -74,6 +74,8 @@ export interface ScanResult {
   resolvedName?: string;
   /** Steps that failed, so the UI can name what was skipped. */
   failedSteps: StepKey[];
+  /** The underlying reason a step failed (e.g. the Anthropic error), for the UI. */
+  failReason?: string;
   cached: boolean;
   cachedAt?: string;
   /** Age of the cached result in ms, when served from cache. */
@@ -114,6 +116,14 @@ async function callFunction(
 function shouldRun(key: StepKey, filter?: CatalogId[]): boolean {
   if (!filter || filter.length === 0) return true;
   return FUNCTION_SIGNALS[key].some((id) => filter.includes(id));
+}
+
+/** Pick the clearest failure reason to show — prefer an API/credit/model error. */
+function pickFailReason(reasons: string[]): string | undefined {
+  if (!reasons.length) return undefined;
+  const uniq = [...new Set(reasons)];
+  const strong = uniq.find((r) => /credit balance|too low|anthropic \d|model|rate limit|api key|HTTP 4|HTTP 5/i.test(r));
+  return (strong || uniq[0]).slice(0, 220);
 }
 
 export async function runScan(args: RunScanArgs): Promise<ScanResult> {
@@ -167,6 +177,7 @@ export async function runScan(args: RunScanArgs): Promise<ScanResult> {
 
   const merged: Signal[] = [];
   const failedSteps: StepKey[] = [];
+  const failReasons: string[] = [];
   let verified = true;
   let resolvedName: string | undefined;
   let newsClassifier: string | undefined;
@@ -175,7 +186,12 @@ export async function runScan(args: RunScanArgs): Promise<ScanResult> {
   for (const outcome of settled) {
     if (outcome.status !== "fulfilled") continue;
     const { key, result } = outcome.value;
-    if (!result.ok) failedSteps.push(key);
+    if (!result.ok) {
+      failedSteps.push(key);
+      if (typeof result.error === "string" && result.error) failReasons.push(result.error);
+    }
+    // The news step bundles its backends' errors in meta.failed.
+    if (Array.isArray(result.meta?.failed)) for (const f of result.meta!.failed as unknown[]) if (typeof f === "string" && f) failReasons.push(f);
     if (result.meta && typeof result.meta.verified === "boolean") {
       if (result.meta.verified === false) verified = false;
       if (typeof result.meta.resolvedName === "string") {
@@ -222,6 +238,7 @@ export async function runScan(args: RunScanArgs): Promise<ScanResult> {
     verified,
     resolvedName,
     failedSteps,
+    failReason: pickFailReason(failReasons),
     cached: false,
     cachedAt: undefined,
     newsClassifier,

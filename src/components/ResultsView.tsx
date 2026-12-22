@@ -134,6 +134,7 @@ export function ResultsView({
       {result.failedSteps.length > 0 && (
         <div style={{ padding: "10px 14px", borderRadius: 13, border: "1px solid var(--ia-gray-2)", background: "var(--ia-white)", fontSize: 14 }}>
           {result.failedSteps.map((s) => STEP_NAMES[s]).join(" and ")} {result.failedSteps.length > 1 ? "were" : "was"} unavailable. Results below exclude {result.failedSteps.length > 1 ? "those sources" : "that source"}.
+          {result.failReason && <div style={{ marginTop: 6, fontSize: 13, color: "var(--ia-orange)" }}>Reason: {result.failReason}</div>}
         </div>
       )}
 
