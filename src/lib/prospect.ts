@@ -76,9 +76,10 @@ export function runProspects(
 /** Rough one-time credit estimate (deep dive + optional second check + optional emails). */
 export function estimateProspectCost(n: number, check: boolean, emails = false): string {
   if (n <= 0) return "$0";
-  const searches = n * ((check ? 16 : 11) + (emails ? 10 : 0));  // dive + check + email find/check
+  // Web searches capped by MAX_WEB_SEARCHES (default 3): dive ~3, +check ~3, +emails ~3.
+  const searches = n * (3 + (check ? 3 : 0) + (emails ? 3 : 0));
   const searchCost = searches * 0.01;
-  const tokenCost = n * ((check ? 0.14 : 0.09) + (emails ? 0.05 : 0));
+  const tokenCost = n * (0.05 + (check ? 0.04 : 0) + (emails ? 0.02 : 0));
   const total = searchCost + tokenCost;
   return `$${Math.max(1, Math.round(total * 0.85))}–${Math.round(total * 1.25)}`;
 }

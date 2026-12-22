@@ -10,6 +10,7 @@
  */
 
 import { anthropicError } from "./anthropic-error";
+import { searchCap } from "./budget";
 
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -135,9 +136,9 @@ export async function intentBatch(accounts: IntentAccountInput[]): Promise<{ ok:
         headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model: MODEL,
-          max_tokens: 4500,
+          max_tokens: 3000,
           system,
-          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: Math.min(12, Math.max(4, Math.round(list.length * 0.9))) }],
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(Math.min(12, Math.max(4, Math.round(list.length * 0.9)))) }],
           messages: [{ role: "user", content: `Research these ${list.length} companies and return the buying-intent JSON array now.` }],
         }),
       });

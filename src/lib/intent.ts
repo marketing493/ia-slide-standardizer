@@ -148,9 +148,9 @@ export function rankAll(
 export function estimateCost(n: number): string {
   if (n <= 0) return "$0";
   const batches = Math.ceil(n / BATCH);
-  const searches = batches * 7;                       // ~7 searches per batch
+  const searches = batches * 3;                       // capped by MAX_WEB_SEARCHES (default 3)
   const searchCost = searches * 0.01;                 // $0.01 / search
-  const inTokens = batches * 22000, outTokens = batches * 3000;
+  const inTokens = batches * 12000, outTokens = batches * 2500;
   const tokenCost = (inTokens / 1e6) * 3 + (outTokens / 1e6) * 15;
   const total = searchCost + tokenCost;
   const lo = Math.max(0.5, total * 0.8), hi = total * 1.3;

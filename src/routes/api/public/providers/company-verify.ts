@@ -7,6 +7,7 @@
  * to the exact domain, and return a corrected description + headquarters. Grounded:
  * the model must use web search and report only what it can verify. Never throws.
  */
+import { searchCap } from "./budget";
 
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -78,7 +79,7 @@ export async function verifyCompany(
         model: MODEL,
         max_tokens: 1024,
         system,
-        tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 4 }],
+        tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(4) }],
         messages: [{ role: "user", content: `Verify and return the JSON for ${name} (${domain}).` }],
       }),
     });

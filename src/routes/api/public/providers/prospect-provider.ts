@@ -16,6 +16,7 @@
  */
 
 import { anthropicError } from "./anthropic-error";
+import { searchCap } from "./budget";
 
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -76,7 +77,7 @@ async function callAnthropic(system: string, user: string, maxUses: number, maxT
       res = await fetch(ANTHROPIC_URL, {
         method: "POST", signal: controller.signal,
         headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: maxUses }], messages: [{ role: "user", content: user }] }),
+        body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(maxUses) }], messages: [{ role: "user", content: user }] }),
       });
     } finally { clearTimeout(timer); }
     if (!res.ok) { const body = await res.text().catch(() => ""); return { ok: false, error: anthropicError(res.status, body) }; }
@@ -114,7 +115,7 @@ export async function deepDive(company: string, domain: string, profile: Prospec
     `- "opening": { "hook": one sentence to the buyer tied to a real signal, "offer": one sentence, "ask": one sentence } — only meaningful if there is a real reason to talk; else leave strings empty.`,
     `Return ONLY the JSON object, no markdown fences. Up to 12 web searches.`,
   ].join("\n");
-  const r = await callAnthropic(system, `Deep-dive ${company} (${domain}) now and return the JSON object.`, 12, 4500);
+  const r = await callAnthropic(system, `Deep-dive ${company} (${domain}) now and return the JSON object.`, 12, 3200);
   if (!r.ok) return { ...base, error: r.error };
   let o: Record<string, unknown>;
   try { o = JSON.parse(jsonObject(r.text || "")) as Record<string, unknown>; } catch { return { ...base, error: "parse error" }; }
@@ -162,7 +163,7 @@ export async function secondCheck(dive: DeepDive, profile: ProspectProfile = IA_
     `Deep dive to check:`,
     JSON.stringify({ company: dive.company, domain: dive.domain, openStatus: dive.openStatus, tools: dive.tools, signals: dive.signals, owner: dive.owner, competitor: dive.competitor, existingCustomer: dive.existingCustomer, opening: dive.opening }).slice(0, 4000),
   ].join("\n");
-  const r = await callAnthropic(system, `Independently re-check ${dive.company} and return the JSON.`, 8, 2500);
+  const r = await callAnthropic(system, `Independently re-check ${dive.company} and return the JSON.`, 8, 2000);
   if (!r.ok) return { ok: false, verdict: "", corrections: [], error: r.error };
   let o: Record<string, unknown>;
   try { o = JSON.parse(jsonObject(r.text || "")) as Record<string, unknown>; } catch { return { ok: false, verdict: "", corrections: [], error: "parse error" }; }

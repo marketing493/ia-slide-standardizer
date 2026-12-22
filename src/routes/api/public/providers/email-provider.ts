@@ -17,6 +17,7 @@
  */
 
 import { anthropicError } from "./anthropic-error";
+import { searchCap } from "./budget";
 
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -50,7 +51,7 @@ async function callAnthropic(system: string, user: string, maxUses: number, maxT
       res = await fetch(ANTHROPIC_URL, {
         method: "POST", signal: controller.signal,
         headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: maxUses }], messages: [{ role: "user", content: user }] }),
+        body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(maxUses) }], messages: [{ role: "user", content: user }] }),
       });
     } finally { clearTimeout(timer); }
     if (!res.ok) { const body = await res.text().catch(() => ""); return { ok: false, error: anthropicError(res.status, body) }; }

@@ -8,6 +8,7 @@
  */
 
 import { anthropicError } from "./anthropic-error";
+import { searchCap } from "./budget";
 
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -98,9 +99,9 @@ export async function competitorFootprint(input: Input): Promise<{ ok: boolean; 
         headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model: MODEL,
-          max_tokens: 2500,
+          max_tokens: 2000,
           system,
-          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 6 }],
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(6) }],
           messages: [{ role: "user", content: `Find competitor-software evidence for ${company} (${domain}). Return the JSON array now.` }],
         }),
       });

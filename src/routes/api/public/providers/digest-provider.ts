@@ -6,6 +6,7 @@
  */
 
 import { anthropicError } from "./anthropic-error";
+import { searchCap } from "./budget";
 
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -96,9 +97,9 @@ export async function execRollup(accounts: AcctInput[]): Promise<{ ok: boolean; 
         headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model: MODEL,
-          max_tokens: 3500,
+          max_tokens: 2800,
           system,
-          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: Math.min(10, Math.max(5, Math.round(list.length / 3))) }],
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(Math.min(10, Math.max(5, Math.round(list.length / 3)))) }],
           messages: [{ role: "user", content: `Research the last 7 days across these ${list.length} Tier 1 accounts and return the executive roll-up JSON object now.` }],
         }),
       });
@@ -175,9 +176,9 @@ export async function personDigest(personName: string, accounts: AcctInput[]): P
         headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({
           model: MODEL,
-          max_tokens: 3500,
+          max_tokens: 2800,
           system,
-          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: Math.min(8, Math.max(3, list.length)) }],
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(Math.min(8, Math.max(3, list.length))) }],
           messages: [{ role: "user", content: `Research these ${list.length} companies for last-7-day developments (${personName}'s accounts) and return the JSON array now.` }],
         }),
       });

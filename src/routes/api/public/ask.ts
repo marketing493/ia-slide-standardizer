@@ -3,6 +3,7 @@
  * using Claude with live web search. Returns a concise, sourced answer.
  * Guarded by ANTHROPIC_API_KEY. Never throws.
  */
+import { searchCap } from "./providers/budget";
 
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -75,7 +76,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
           model: MODEL,
           max_tokens: 2200,
           system,
-          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 6 }],
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searchCap(6) }],
           messages: [{ role: "user", content: question }],
         }),
       });

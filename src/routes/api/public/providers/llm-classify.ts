@@ -149,7 +149,7 @@ async function callOnce(
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 4000,
+        max_tokens: 3000,
         system,
         messages: [{ role: "user", content: user }],
       }),

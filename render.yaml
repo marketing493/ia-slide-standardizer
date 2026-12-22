@@ -30,9 +30,14 @@ services:
       # - key: NEWS_SOURCE
       #   value: auto
       # Max searches Claude runs per scan when using its own web search (cost vs coverage).
-      # Defaults to 4 in code; raise for deeper coverage at higher cost.
+      # Defaults to 3 in code; raise for deeper coverage at higher cost.
       # - key: NEWS_WEB_SEARCH_MAX
-      #   value: "4"
+      #   value: "3"
+      # GLOBAL credit guardrail: hard cap on web searches per Claude call across EVERY
+      # feature (scan, digest, intent, prospect, email). Default 3 keeps spend low on a
+      # small balance; raise (e.g. 6-8) for deeper research once the balance is topped up.
+      # - key: MAX_WEB_SEARCHES
+      #   value: "3"
       # ── Google SSO (restricted to @impactanalytics.co) ──────────────────────
       - key: GOOGLE_CLIENT_ID       # from your Google Cloud OAuth client
         sync: false
