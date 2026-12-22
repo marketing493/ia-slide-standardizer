@@ -8,7 +8,7 @@
  * the model must use web search and report only what it can verify. Never throws.
  */
 
-const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
+const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
 export function companyVerifyAvailable(): boolean {

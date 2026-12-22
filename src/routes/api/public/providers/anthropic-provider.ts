@@ -33,7 +33,7 @@ const NEWS_SIGNALS: CatalogId[] = [...SEARCH_SIGNAL_IDS, "hiring_activity"];
 
 import { anthropicError } from "./anthropic-error";
 
-const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
+const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
 function buildSystemPrompt(company: string, domain: string, industry: string | null): string {

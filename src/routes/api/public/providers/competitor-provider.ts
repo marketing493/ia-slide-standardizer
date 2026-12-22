@@ -9,7 +9,7 @@
 
 import { anthropicError } from "./anthropic-error";
 
-const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
+const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
 // Impact Analytics' competitor set — retail merchandising / planning / pricing /

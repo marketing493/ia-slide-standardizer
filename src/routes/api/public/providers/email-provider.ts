@@ -18,7 +18,7 @@
 
 import { anthropicError } from "./anthropic-error";
 
-const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
+const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
 export interface PersonIn { firstName: string; lastName: string; title: string; tier?: number }

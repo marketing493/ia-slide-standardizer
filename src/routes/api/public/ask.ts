@@ -4,7 +4,7 @@
  * Guarded by ANTHROPIC_API_KEY. Never throws.
  */
 
-const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
+const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
 interface AskInput {

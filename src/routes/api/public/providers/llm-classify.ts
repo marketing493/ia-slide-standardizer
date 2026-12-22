@@ -19,7 +19,7 @@ import {
 } from "../../../../lib/icp";
 import type { Hit } from "./search-provider";
 
-const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-4-6";
+const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
 export function llmClassifyAvailable(): boolean {
