@@ -20,11 +20,12 @@ export interface DeepDive {
   existingCustomer: boolean; insolvent: boolean; summary: string; opening: Opening; missing: string;
 }
 export interface Scored { score: number; outcome: Outcome; openness: number; signalScore: number; negatives: number; reason: string }
-export interface Person { name: string; title: string; tier: number }
+export interface Person { name: string; title: string; tier: number; linkedinUrl?: string }
 export interface Check { verdict: string; corrections: string[] }
 export interface EmailResult {
   name: string; title: string; email: string; alternative: string; pattern: string;
   staffDomain: string; confidence: "High" | "Medium" | "Low"; verified: "deliverable" | "risky" | "undeliverable" | "unverified"; verdict: string; source: string;
+  via: "apollo" | "hunter" | "pattern"; linkedinUrl: string;
 }
 export interface ProspectRecord {
   ok: boolean; company: string; domain: string; error?: string;
@@ -139,10 +140,10 @@ export async function downloadWorkbook(records: ProspectRecord[], scope: { produ
 
   // Email patterns (one row per contact with an address) — Phase 2
   const emailRows = ok.flatMap((r) => (r.emails || []).map((e) => ({
-    Company: r.company, Domain: e.staffDomain, Pattern: e.pattern, Name: e.name, Title: e.title,
-    "Likely email": e.email, Alternative: e.alternative, Level: e.confidence, Verified: e.verified, Check: e.verdict, Source: e.source,
+    Company: r.company, Name: e.name, Title: e.title, LinkedIn: e.linkedinUrl, Email: e.email, Via: e.via,
+    Level: e.confidence, Verified: e.verified, Alternative: e.alternative, Pattern: e.pattern, Domain: e.staffDomain, Source: e.source,
   })));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(emailRows.length ? emailRows : [{ Company: "", Domain: "", Pattern: "", Name: "", Title: "", "Likely email": "(enable Find emails to populate)", Alternative: "", Level: "", Verified: "", Check: "", Source: "" }]), "Email patterns");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(emailRows.length ? emailRows : [{ Company: "", Name: "", Title: "", LinkedIn: "", Email: "(enable Find emails to populate)", Via: "", Level: "", Verified: "", Alternative: "", Pattern: "", Domain: "", Source: "" }]), "Contacts & emails");
 
   // Universe & score
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ok.sort((a, b) => b.scored!.score - a.scored!.score).map((r) => ({
@@ -173,7 +174,8 @@ export async function downloadWorkbook(records: ProspectRecord[], scope: { produ
     ["Score formula", "2×Openness + Signals(cap 6) + Size fit + Who decides − 3×Competitor − Negative signals"],
     ["Openness", "Open 3; Old tool 2.5; Unknown 2; Partly covered 1.5; Fully covered 0"],
     ["Timing", "Only real dated events in the last 180 days; never a results/investor date."],
-    ["Emails", "Likely work addresses by pattern, double-checked. Marked 'unverified' unless a verifier (Hunter) key is set — always run a verifier before sending."],
+    ["Contacts", "Decision-makers + LinkedIn from Apollo."],
+    ["Emails", "Apollo real email when available (APOLLO_REVEAL_EMAILS); otherwise pattern-inferred + double-checked. Marked 'unverified' unless a Hunter key is set — always run a verifier before sending."],
   ]), "Method");
 
   const out = XLSX.write(wb, { bookType: "xlsx", type: "array" }) as ArrayBuffer;

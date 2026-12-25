@@ -85,10 +85,11 @@ export function ProspectView() {
         <div style={{ marginTop: 14, maxWidth: 720, padding: "10px 14px", borderRadius: 13, border: "1px solid var(--ia-gray-1)", background: "var(--ia-white)", fontSize: 13, color: "var(--ia-gray-3)", display: "flex", gap: 8 }}>
           <span aria-hidden>ℹ️</span>
           <span>
-            Every fact is dated, sourced and confidence-scored, then challenged by a second pass. Turn on <strong>Find
-            emails</strong> to add likely work addresses for the decision-makers (pattern-inferred and double-checked;
-            marked <em>unverified</em> unless a Hunter verifier key is set — always run a verifier before sending). This is
-            web-search heavy, so it needs Anthropic credits available.
+            Every fact is dated, sourced and confidence-scored, then challenged by a second pass. Decision-makers and their
+            <strong> LinkedIn</strong> come from <strong>Apollo</strong>. Turn on <strong>Find emails</strong> to add work
+            addresses — Apollo's real email when available (set APOLLO_REVEAL_EMAILS to reveal them), otherwise
+            pattern-inferred and marked <em>unverified</em>. Always run a verifier before sending. Web-search heavy, so it
+            needs Anthropic credits available.
           </span>
         </div>
       </div>
@@ -173,15 +174,24 @@ export function ProspectView() {
                       {open && (
                         <div style={{ padding: "0 16px 16px 16px", display: "grid", gap: 10 }}>
                           {d.summary && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{d.summary}</p>}
-                          {(r.people || []).length > 0 && <div style={{ fontSize: 13 }}><strong>Who to contact:</strong> {(r.people || []).slice(0, 3).map((p) => `${p.name} (${p.title})`).join("; ")}</div>}
+                          {(r.people || []).length > 0 && (
+                            <div style={{ fontSize: 13 }}>
+                              <strong>Who to contact:</strong>{" "}
+                              {(r.people || []).slice(0, 3).map((p, j) => (
+                                <span key={j}>{j ? "; " : ""}{p.name} ({p.title}){p.linkedinUrl ? <> <a href={p.linkedinUrl} target="_blank" rel="noreferrer" style={{ color: "var(--ia-blue)", fontWeight: 600 }}>in↗</a></> : null}</span>
+                              ))}
+                            </div>
+                          )}
                           {(r.emails || []).length > 0 && (
                             <div style={{ fontSize: 13 }}>
-                              <strong>Likely emails:</strong>
-                              <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: 1.55 }}>
-                                {(r.emails || []).slice(0, 4).map((e, j) => (
+                              <strong>Emails:</strong>
+                              <ul style={{ margin: "4px 0 0", paddingLeft: 18, lineHeight: 1.6 }}>
+                                {(r.emails || []).slice(0, 5).map((e, j) => (
                                   <li key={j}>
                                     <code>{e.email}</code> — {e.name}
-                                    <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 999, color: VERIF_COLOR(e.verified), background: "var(--ia-offwhite)" }}>{e.confidence}{e.verified !== "unverified" ? ` · ${e.verified}` : " · unverified"}</span>
+                                    <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 999, color: "var(--ia-blue-dark)", background: "var(--ia-blue-soft)" }}>{e.via === "apollo" ? "Apollo" : e.via === "hunter" ? "Hunter" : "pattern"}</span>
+                                    <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 999, color: VERIF_COLOR(e.verified), background: "var(--ia-offwhite)" }}>{e.confidence}{e.verified !== "unverified" ? ` · ${e.verified}` : e.via === "apollo" ? "" : " · unverified"}</span>
+                                    {e.linkedinUrl ? <> <a href={e.linkedinUrl} target="_blank" rel="noreferrer" style={{ color: "var(--ia-blue)", fontWeight: 600, fontSize: 12 }}>in↗</a></> : null}
                                   </li>
                                 ))}
                               </ul>

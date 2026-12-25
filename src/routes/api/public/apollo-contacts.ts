@@ -13,6 +13,13 @@ interface ScanInput {
   company: string;
   domain: string;
   limit?: number;
+  /** Reveal real work emails via Apollo People Match (consumes Apollo credits). */
+  reveal?: boolean;
+}
+
+/** Apollo returns "email_not_unlocked@domain.com" for locked rows — ignore those. */
+function isRealEmail(e?: string): boolean {
+  return !!e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !/not_unlocked|email_hidden|not_available/i.test(e);
 }
 
 // ICP role titles pushed to Apollo (fuzzy OR match). Retail planning / merchandising
@@ -82,6 +89,29 @@ export interface Contact {
   title: string;
   tier: 1 | 2 | 3;
   function: string;
+  email?: string;        // real work email, when Apollo has it unlocked / revealed
+  linkedinUrl?: string;  // from Apollo search (no reveal/credits needed)
+}
+
+/** Reveal one person's work email via Apollo People Match (costs Apollo credits). */
+async function peopleMatch(apiKey: string, firstName: string, lastName: string, domain: string): Promise<{ email?: string; linkedinUrl?: string }> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
+    let res: Response;
+    try {
+      res = await fetch("https://api.apollo.io/api/v1/people/match?reveal_professional_emails=true", {
+        method: "POST", signal: controller.signal,
+        headers: { "content-type": "application/json", accept: "application/json", "x-api-key": apiKey },
+        body: JSON.stringify({ first_name: firstName, last_name: lastName, domain }),
+      });
+    } finally { clearTimeout(timer); }
+    if (!res.ok) return {};
+    const d = (await res.json()) as { person?: { email?: string; linkedin_url?: string } };
+    const p = d.person;
+    if (!p) return {};
+    return { email: isRealEmail(p.email) ? p.email : undefined, linkedinUrl: p.linkedin_url };
+  } catch { return {}; }
 }
 
 export async function apolloContacts(
@@ -126,11 +156,25 @@ export async function apolloContacts(
       const parts = (p.name ?? "").trim().split(/\s+/);
       const firstName = (p.first_name ?? parts[0] ?? "").trim();
       const lastName = (p.last_name ?? parts.slice(1).join(" ") ?? "").trim();
-      return { firstName, lastName, title, tier: seniorityTier(title), function: functionFor(title) };
+      return {
+        firstName, lastName, title, tier: seniorityTier(title), function: functionFor(title),
+        email: isRealEmail(p.email) ? p.email : undefined,
+        linkedinUrl: (p.linkedin_url ?? "").trim() || undefined,
+      };
     });
 
     // Final display order: tier first, then ICP score already applied within.
     contacts.sort((a, b) => a.tier - b.tier);
+
+    // Optional: reveal real emails for the top few via People Match (Apollo credits).
+    if (input.reveal) {
+      const targets = contacts.filter((c) => !c.email && c.firstName && c.lastName).slice(0, 6);
+      await Promise.all(targets.map(async (c) => {
+        const m = await peopleMatch(apiKey, c.firstName, c.lastName, input.domain);
+        if (m.email) c.email = m.email;
+        if (!c.linkedinUrl && m.linkedinUrl) c.linkedinUrl = m.linkedinUrl;
+      }));
+    }
 
     return { ok: true, contacts };
   } catch (err) {

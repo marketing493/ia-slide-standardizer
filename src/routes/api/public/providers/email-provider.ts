@@ -22,7 +22,7 @@ import { searchCap } from "./budget";
 const MODEL = process.env.SCAN_NEWS_MODEL || "claude-sonnet-5-5";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 
-export interface PersonIn { firstName: string; lastName: string; title: string; tier?: number }
+export interface PersonIn { firstName: string; lastName: string; title: string; tier?: number; email?: string; linkedinUrl?: string }
 export type EmailConfidence = "High" | "Medium" | "Low";
 export type Deliverability = "deliverable" | "risky" | "undeliverable" | "unverified";
 
@@ -34,6 +34,8 @@ export interface EmailResult {
   verified: Deliverability;
   verdict: string;          // second-check verdict
   source: string;           // page the pattern/address came from
+  via: "apollo" | "hunter" | "pattern";  // where the address came from
+  linkedinUrl: string;      // from Apollo, when available
 }
 
 function str(v: unknown): string { return typeof v === "string" ? v : ""; }
@@ -142,45 +144,57 @@ async function inferPattern(company: string, websiteDomain: string, independent:
 function downgrade(c: EmailConfidence): EmailConfidence { return c === "High" ? "Medium" : c === "Medium" ? "Low" : "Low"; }
 function raise(c: EmailConfidence): EmailConfidence { return c === "Low" ? "Medium" : "High"; }
 
+const isReal = (e?: string): boolean => !!e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !/not_unlocked|email_hidden/i.test(e);
+
 export async function findAndVerifyEmails(company: string, websiteDomain: string, people: PersonIn[]): Promise<{ ok: boolean; results: EmailResult[]; error?: string }> {
-  const list = people.filter((p) => p.firstName && p.lastName).slice(0, 5);
+  const list = people.filter((p) => p.firstName && p.lastName).slice(0, 6);
   if (!list.length) return { ok: true, results: [] };
 
-  // 1. primary pattern inference
-  const first = await inferPattern(company, websiteDomain, false);
-  if (!first.ok || !first.info) return { ok: false, results: [], error: first.error || "pattern inference failed" };
-  let { staffDomain, pattern, confidence, source } = first.info;
-  if (!staffDomain) staffDomain = websiteDomain;
-
-  // 2. independent second check (unless Hunter will give us ground truth anyway)
-  let verdict = "Confirmed";
-  if (!hunterConfigured()) {
-    const second = await inferPattern(company, websiteDomain, true);
-    if (second.ok && second.info) {
-      const sameDomain = second.info.staffDomain && second.info.staffDomain === staffDomain;
-      const samePattern = second.info.pattern.toLowerCase() === pattern.toLowerCase();
-      if (sameDomain && samePattern) { verdict = "Confirmed"; confidence = raise(confidence); }
-      else {
-        verdict = "Corrected";
-        // Prefer the stronger-confidence derivation when they disagree.
-        if (second.info.confidence === "High" && confidence !== "High") { staffDomain = second.info.staffDomain || staffDomain; pattern = second.info.pattern; source = second.info.source; }
-        confidence = downgrade(confidence);
+  // Only infer a pattern (Anthropic web search) when some person lacks an Apollo email —
+  // if Apollo gave real addresses for everyone, we spend no Anthropic credits here.
+  const needPattern = list.some((p) => !isReal(p.email));
+  let pattern = "first.last"; let staffDomain = websiteDomain; let confidence: EmailConfidence = "Low"; let source = ""; let verdict = "Confirmed";
+  if (needPattern) {
+    const first = await inferPattern(company, websiteDomain, false);
+    if (first.ok && first.info) {
+      staffDomain = first.info.staffDomain || websiteDomain; pattern = first.info.pattern; confidence = first.info.confidence; source = first.info.source;
+      if (!hunterConfigured()) {
+        const second = await inferPattern(company, websiteDomain, true);
+        if (second.ok && second.info) {
+          const sameDomain = second.info.staffDomain && second.info.staffDomain === staffDomain;
+          const samePattern = second.info.pattern.toLowerCase() === pattern.toLowerCase();
+          if (sameDomain && samePattern) { verdict = "Confirmed"; confidence = raise(confidence); }
+          else { verdict = "Corrected"; if (second.info.confidence === "High" && confidence !== "High") { staffDomain = second.info.staffDomain || staffDomain; pattern = second.info.pattern; source = second.info.source; } confidence = downgrade(confidence); }
+        }
       }
     }
   }
 
   const results: EmailResult[] = [];
   for (const p of list) {
-    const base: EmailResult = {
-      name: `${p.firstName} ${p.lastName}`.trim(), title: p.title,
-      email: applyPattern(pattern, p.firstName, p.lastName, staffDomain),
-      alternative: applyPattern(pattern === "first.last" ? "flast" : "first.last", p.firstName, p.lastName, staffDomain),
-      pattern, staffDomain, confidence, verified: "unverified", verdict, source,
-    };
-    // 3. optional Hunter finder + verifier (ground truth when available)
-    if (hunterConfigured()) {
-      const found = await hunterFind(staffDomain, p.firstName, p.lastName);
-      if (found?.email) { base.email = found.email; if (found.source) base.source = found.source; base.confidence = found.score >= 90 ? "High" : found.score >= 70 ? "Medium" : "Low"; base.verdict = "Hunter"; }
+    const linkedinUrl = p.linkedinUrl || "";
+    let base: EmailResult;
+    if (isReal(p.email)) {
+      // Apollo gave a real, verified-source address — use it directly (no guessing).
+      base = {
+        name: `${p.firstName} ${p.lastName}`.trim(), title: p.title, email: p.email as string, alternative: "",
+        pattern: "", staffDomain: (p.email as string).split("@")[1] || staffDomain,
+        confidence: "High", verified: "unverified", verdict: "Apollo", source: "Apollo", via: "apollo", linkedinUrl,
+      };
+    } else {
+      base = {
+        name: `${p.firstName} ${p.lastName}`.trim(), title: p.title,
+        email: applyPattern(pattern, p.firstName, p.lastName, staffDomain),
+        alternative: applyPattern(pattern === "first.last" ? "flast" : "first.last", p.firstName, p.lastName, staffDomain),
+        pattern, staffDomain, confidence, verified: "unverified", verdict, source, via: "pattern", linkedinUrl,
+      };
+    }
+    // Hunter verifier (ground-truth deliverability) for any address, if configured.
+    if (hunterConfigured() && base.email) {
+      if (base.via === "pattern") {
+        const found = await hunterFind(staffDomain, p.firstName, p.lastName);
+        if (found?.email) { base.email = found.email; if (found.source) base.source = found.source; base.confidence = found.score >= 90 ? "High" : found.score >= 70 ? "Medium" : "Low"; base.via = "hunter"; base.verdict = "Hunter"; }
+      }
       base.verified = await hunterVerify(base.email);
       if (base.verified === "deliverable") base.confidence = "High";
       else if (base.verified === "undeliverable") base.confidence = "Low";

@@ -98,8 +98,8 @@ export function GuideView({ isAdmin, onGo }: { isAdmin?: boolean; onGo: (t: TabK
         steps={[
           "Confirm what you sell (prefilled for Impact Analytics), keep 'Second-agent check' on, optionally turn on 'Find emails', and upload a list of companies (CSV or Excel).",
           "Each company is deep-dived live — tools in use, dated buying signals, who decides — then independently re-checked by a second agent, scored, and sorted into Contact now / Prepare / Not now.",
-          "Open any row for the summary, decision-makers (from Apollo), likely emails with a confidence level, draft hook/offer/ask, signals with sources, and what the checker changed.",
-          "Download Excel for the full workbook: Summary, Contact now, Prepare, Not now, Email patterns, Universe & score, Signals, Evidence, Method.",
+          "Open any row for the summary, decision-makers with LinkedIn (from Apollo), emails with source + confidence, draft hook/offer/ask, signals with sources, and what the checker changed.",
+          "Download Excel for the full workbook: Summary, Contact now, Prepare, Not now, Contacts & emails, Universe & score, Signals, Evidence, Method.",
         ]}
         tips={[
           "Scope → deep dive → second check → score → outcome → emails → Excel. It's web-search heavy, so it needs Anthropic credits available.",

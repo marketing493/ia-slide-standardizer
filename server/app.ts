@@ -352,11 +352,14 @@ app.post("/api/public/prospect", async (c) => {
   const domain = String(body.domain ?? "").trim();
   if (!domain && !company) return c.json({ ok: false, error: "company or domain required" });
   const profile = body.profile && body.profile.product ? body.profile : IA_PROFILE;
+  // Reveal real Apollo emails only when emails are requested AND the env flag is on
+  // (People Match consumes Apollo credits). LinkedIn comes free from the search.
+  const reveal = body.emails === true && !!process.env.APOLLO_REVEAL_EMAILS;
 
   // Decision-makers (Apollo) + firmographics (sheet) run alongside the deep dive.
   const [dive, apollo, sa] = await Promise.all([
     deepDive(company, domain, profile),
-    apolloContacts({ company, domain }).catch(() => ({ ok: false, contacts: [] as Array<{ firstName: string; lastName: string; title: string; tier: number; function: string }> })),
+    apolloContacts({ company, domain, reveal }).catch(() => ({ ok: false, contacts: [] as Array<{ firstName: string; lastName: string; title: string; tier: number; function: string; email?: string; linkedinUrl?: string }> })),
     domain && sheetsConfigured() ? accountByDomain(domain).catch(() => null) : Promise.resolve(null),
   ]);
 
@@ -376,13 +379,14 @@ app.post("/api/public/prospect", async (c) => {
 
   const scored = scoreAndOutcome(dive);
   const contacts = (apollo.contacts || []).slice(0, 6);
-  const people = contacts.map((p) => ({ name: `${p.firstName} ${p.lastName}`.trim(), title: p.title, tier: p.tier }));
+  const people = contacts.map((p) => ({ name: `${p.firstName} ${p.lastName}`.trim(), title: p.title, tier: p.tier, linkedinUrl: p.linkedinUrl || "" }));
 
   // Phase 2: likely emails for the decision-makers (only when asked, and when it's
-  // worth it — Contact now / Prepare). Never for Not now. Graceful without keys.
+  // worth it — Contact now / Prepare). Never for Not now. Apollo email (when present)
+  // is used directly; pattern inference only fills the gaps. Graceful without keys.
   let emails: EmailResult[] = [];
   if (body.emails === true && scored.outcome !== "Not now" && contacts.length) {
-    const er = await findAndVerifyEmails(company, domain, contacts.map((p) => ({ firstName: p.firstName, lastName: p.lastName, title: p.title, tier: p.tier })));
+    const er = await findAndVerifyEmails(company, domain, contacts.map((p) => ({ firstName: p.firstName, lastName: p.lastName, title: p.title, tier: p.tier, email: p.email, linkedinUrl: p.linkedinUrl })));
     if (er.ok) emails = er.results;
   }
   return c.json({ ok: true, company, domain, dive, scored, check, people, emails, inSheet: !!sa });
