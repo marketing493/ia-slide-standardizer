@@ -23,11 +23,11 @@ services:
         sync: false
       - key: HUNTER_API_KEY      # optional: Prospect "Find emails" uses Hunter.io to find + verify addresses; without it emails are pattern-inferred and marked "unverified"
         sync: false
-      # Set to "true" to reveal real work emails from Apollo (People Match) in the
-      # Prospect tab — consumes Apollo email credits. Unset = LinkedIn only from Apollo,
-      # emails fall back to pattern inference. LinkedIn URLs are always free from Apollo.
+      # Apollo email reveal (People Match) is ON by default when "Find emails" is used
+      # in the Prospect tab — it consumes Apollo email credits. Set to "false" to turn it
+      # off (then emails fall back to pattern inference). LinkedIn is always free from Apollo.
       # - key: APOLLO_REVEAL_EMAILS
-      #   value: "true"
+      #   value: "false"
       - key: SERPAPI_KEY         # optional now: only used as fallback (or when NEWS_SOURCE=serp)
         sync: false
       # News backend: "auto" (default) prefers Claude web search when ANTHROPIC_API_KEY

@@ -87,9 +87,8 @@ export function ProspectView() {
           <span>
             Every fact is dated, sourced and confidence-scored, then challenged by a second pass. Decision-makers and their
             <strong> LinkedIn</strong> come from <strong>Apollo</strong>. Turn on <strong>Find emails</strong> to add work
-            addresses — Apollo's real email when available (set APOLLO_REVEAL_EMAILS to reveal them), otherwise
-            pattern-inferred and marked <em>unverified</em>. Always run a verifier before sending. Web-search heavy, so it
-            needs Anthropic credits available.
+            addresses — Apollo's real email when available (uses Apollo credits), otherwise pattern-inferred and marked
+            <em>unverified</em>. Always run a verifier before sending. Web-search heavy, so it needs Anthropic credits available.
           </span>
         </div>
       </div>

@@ -352,9 +352,10 @@ app.post("/api/public/prospect", async (c) => {
   const domain = String(body.domain ?? "").trim();
   if (!domain && !company) return c.json({ ok: false, error: "company or domain required" });
   const profile = body.profile && body.profile.product ? body.profile : IA_PROFILE;
-  // Reveal real Apollo emails only when emails are requested AND the env flag is on
-  // (People Match consumes Apollo credits). LinkedIn comes free from the search.
-  const reveal = body.emails === true && !!process.env.APOLLO_REVEAL_EMAILS;
+  // Reveal real Apollo emails when "Find emails" is on (People Match consumes Apollo
+  // credits). On by default; set APOLLO_REVEAL_EMAILS=false to disable. LinkedIn is
+  // always free from the search regardless.
+  const reveal = body.emails === true && process.env.APOLLO_REVEAL_EMAILS !== "false";
 
   // Decision-makers (Apollo) + firmographics (sheet) run alongside the deep dive.
   const [dive, apollo, sa] = await Promise.all([

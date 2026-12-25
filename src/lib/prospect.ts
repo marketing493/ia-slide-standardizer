@@ -175,7 +175,7 @@ export async function downloadWorkbook(records: ProspectRecord[], scope: { produ
     ["Openness", "Open 3; Old tool 2.5; Unknown 2; Partly covered 1.5; Fully covered 0"],
     ["Timing", "Only real dated events in the last 180 days; never a results/investor date."],
     ["Contacts", "Decision-makers + LinkedIn from Apollo."],
-    ["Emails", "Apollo real email when available (APOLLO_REVEAL_EMAILS); otherwise pattern-inferred + double-checked. Marked 'unverified' unless a Hunter key is set — always run a verifier before sending."],
+    ["Emails", "Apollo real email when available (on by default; uses Apollo credits); otherwise pattern-inferred + double-checked. Marked 'unverified' unless a Hunter key is set — always run a verifier before sending."],
   ]), "Method");
 
   const out = XLSX.write(wb, { bookType: "xlsx", type: "array" }) as ArrayBuffer;
